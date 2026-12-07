@@ -7,16 +7,16 @@
 # (they must not change between restarts without merges). It prints the indexdb metaindex RAM size per step.
 #
 # Requires docker (compose v2), curl and python3.
-# Env: STOCK_IMAGE (default victoriametrics/vmstorage:v1.155.0-cluster), FORK_IMAGE (required, built from this branch),
-#      VM_TAG (tag of vminsert and vmselect, default v1.155.0-cluster).
+# Env: STOCK_IMAGE (default victoriametrics/vmstorage:v1.158.0-cluster), FORK_IMAGE (required, built from this branch),
+#      VM_TAG (tag of vminsert and vmselect, default v1.158.0-cluster).
 set -euo pipefail
 
 cd "$(dirname "$0")"
 export MSYS_NO_PATHCONV=1
 
-STOCK_IMAGE=${STOCK_IMAGE:-victoriametrics/vmstorage:v1.155.0-cluster}
+STOCK_IMAGE=${STOCK_IMAGE:-victoriametrics/vmstorage:v1.158.0-cluster}
 FORK_IMAGE=${FORK_IMAGE:?set FORK_IMAGE to the image built from the metaindex-chunked branch}
-export VM_TAG=${VM_TAG:-v1.155.0-cluster}
+export VM_TAG=${VM_TAG:-v1.158.0-cluster}
 export COMPOSE_PROJECT_NAME=metaindex-e2e
 DC="docker compose -f docker-compose.yml"
 
@@ -44,7 +44,7 @@ EOF
 ingest() {
   # Relative path, because curl may not understand the shell's temp dir path on Windows.
   (cd "$WORK" && curl -fsS --data-binary "@batch$1.txt" "http://localhost:18480/insert/0/prometheus/api/v1/import/prometheus" >/dev/null)
-  curl -fsS "http://localhost:18482/internal/force_flush" >/dev/null || true
+  curl -fsS -X POST "http://localhost:18482/internal/force_flush" >/dev/null || true
   sleep 3
 }
 
@@ -152,7 +152,7 @@ export VMSTORAGE_IMAGE=$STOCK_IMAGE CHUNK_ROWS=0
 $DC up -d >/dev/null
 wait_ready
 ingest 1
-curl -fsS "http://localhost:18482/internal/force_merge" >/dev/null; sleep 5
+curl -fsS -X POST "http://localhost:18482/internal/force_merge" >/dev/null; sleep 5
 start_storage "$STOCK_IMAGE" 8   # stock must ignore the env var
 check_step "1-stock" 8
 
@@ -164,7 +164,7 @@ start_storage "$FORK_IMAGE" 64;  check_step "3-fork-N64" 64
 # Step 4: N=256, ingest more, force merge. Results change (more series), so take a new reference.
 start_storage "$FORK_IMAGE" 256; check_step "4a-fork-N256" 256
 ingest 2
-curl -fsS "http://localhost:18482/internal/force_merge" >/dev/null; sleep 5
+curl -fsS -X POST "http://localhost:18482/internal/force_merge" >/dev/null; sleep 5
 REF=""; HASHES=""
 start_storage "$FORK_IMAGE" 256; check_step "4b-fork-N256-merged" 256
 
