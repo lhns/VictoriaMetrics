@@ -3,7 +3,7 @@
 #
 # Run from the repo root with the stock vmstorage binary of the same release as the fork base:
 #
-#   docker create --name vmds-stock victoriametrics/vmstorage:v1.155.0-cluster
+#   docker create --name vmds-stock victoriametrics/vmstorage:v1.158.0-cluster
 #   docker cp vmds-stock:/vmstorage-prod bin/stock/vmstorage && docker rm vmds-stock
 #   docker run --rm -v "$PWD:/src" -v vm-gomod:/go/pkg/mod -v vm-gocache:/root/.cache/go-build \
 #     -w /src golang:1.27 sh app/vmstorage/downsampling-e2e/run.sh
